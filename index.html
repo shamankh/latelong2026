@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo de Coordenadas Geográficas</title>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f1623;
+            --surface: #1a2235;
+            --surface2: #222d42;
+            --border: #2e3d5a;
+            --accent: #e84393;
+            --accent2: #7c3aed;
+            --accent3: #06b6d4;
+            --gold: #f59e0b;
+            --green: #10b981;
+            --red: #ef4444;
+            --text: #e2e8f0;
+            --muted: #8899bb;
+            --radius: 14px;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* STARS BG */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                radial-gradient(1px 1px at 20% 30%, rgba(255,255,255,0.4) 0%, transparent 100%),
+                radial-gradient(1px 1px at 80% 10%, rgba(255,255,255,0.3) 0%, transparent 100%),
+                radial-gradient(1px 1px at 50% 80%, rgba(255,255,255,0.3) 0%, transparent 100%),
+                radial-gradient(1px 1px at 10% 60%, rgba(255,255,255,0.2) 0%, transparent 100%),
+                radial-gradient(1px 1px at 90% 70%, rgba(255,255,255,0.3) 0%, transparent 100%),
+                radial-gradient(2px 2px at 35% 15%, rgba(255,255,255,0.2) 0%, transparent 100%),
+                radial-gradient(1px 1px at 65% 45%, rgba(255,255,255,0.2) 0%, transparent 100%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .app {
+            position: relative;
+            z-index: 1;
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 20px 16px 40px;
+        }
+
+        /* HEADER */
+        .header {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+        .header-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 6px 16px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent3);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+        .header h1 {
+            font-size: clamp(1.6rem, 5vw, 2.6rem);
+            font-weight: 900;
+            background: linear-gradient(135deg, #e84393, #7c3aed, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            line-height: 1.15;
+            margin-bottom: 6px;
+        }
+        .header p {
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        /* TABS */
+        .tabs {
+            display: flex;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 5px;
+            margin-bottom: 24px;
+            gap: 4px;
+        }
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 10px;
+            background: transparent;
+            color: var(--muted);
+            font-family: 'Nunito', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .tab-btn.active {
+            background: linear-gradient(135deg, var(--accent2), var(--accent));
+            color: white;
+            box-shadow: 0 4px 14px rgba(232,67,147,0.35);
+        }
+        .tab-btn:hover:not(.active) {
+            background: var(--surface2);
+            color: var(--text);
+        }
+
+        /* PANELS */
+        .panel { display: none; }
+        .panel.active { display: block; }
+
+        /* ===== TUTORIAL PANEL ===== */
+        .tutorial-section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            margin-bottom: 18px;
+        }
+        .tutorial-section h2 {
+            font-size: 1.2rem;
+            font-weight: 800;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .section-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+        .icon-lat { background: rgba(232,67,147,0.2); color: var(--accent); }
+        .icon-lon { background: rgba(6,182,212,0.2); color: var(--accent3); }
+        .icon-grid { background: rgba(124,58,237,0.2); color: var(--accent2); }
+        .icon-tip { background: rgba(245,158,11,0.2); color: var(--gold); }
+
+        .concept-text {
+            font-size: 14px;
+            color: #b8c8e0;
+            line-height: 1.7;
+            margin-bottom: 16px;
+        }
+        .concept-text strong { color: var(--text); }
+
+        /* SVG Tutorial Diagrams */
+        .diagram-wrap {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            text-align: center;
+            overflow-x: auto;
+        }
+        .diagram-wrap svg {
+            max-width: 100%;
+        }
+        .diagram-caption {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 10px;
+            font-style: italic;
+        }
+
+        /* Highlight box */
+        .highlight-box {
+            background: linear-gradient(135deg, rgba(232,67,147,0.08), rgba(124,58,237,0.08));
+            border: 1px solid rgba(232,67,147,0.25);
+            border-radius: 10px;
+            padding: 14px 18px;
+            font-size: 13px;
+            color: #c9d8f0;
+            line-height: 1.6;
+            margin-top: 14px;
+        }
+        .highlight-box .hl-title {
+            font-weight: 800;
+            color: var(--accent);
+            font-size: 13px;
+            margin-bottom: 4px;
+        }
+
+        /* Tip boxes */
+        .tip-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 14px;
+        }
+        @media (max-width: 500px) { .tip-grid { grid-template-columns: 1fr; } }
+        .tip-card {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+        }
+        .tip-card .tip-label {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 6px;
+        }
+        .tip-label-lat { color: var(--accent); }
+        .tip-label-lon { color: var(--accent3); }
+        .tip-card p {
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.5;
+        }
+        .tip-card strong { color: var(--text); }
+
+        .example-coords {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 14px;
+        }
+        .coord-chip {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-family: 'Space Mono', monospace;
+            font-size: 13px;
+        }
+        .coord-chip .city {
+            font-size: 11px;
+            color: var(--muted);
+            font-family: 'Nunito', sans-serif;
+            display: block;
+            margin-bottom: 2px;
+        }
+        .coord-chip .lat-val { color: var(--accent); }
+        .coord-chip .lon-val { color: var(--accent3); }
+
+        .start-game-btn {
+            display: block;
+            width: 100%;
+            margin-top: 20px;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--accent2), var(--accent));
+            border: none;
+            border-radius: var(--radius);
+            color: white;
+            font-family: 'Nunito', sans-serif;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.2s;
+            letter-spacing: 0.02em;
+        }
+        .start-game-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(232,67,147,0.4);
+        }
+
+        /* ===== GAME PANEL ===== */
+        .score-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 14px 20px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        .score-item {
+            text-align: center;
+        }
+        .score-item .s-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+        }
+        .score-item .s-val {
+            font-size: 1.5rem;
+            font-weight: 900;
+            font-family: 'Space Mono', monospace;
+            color: var(--text);
+            line-height: 1;
+            margin-top: 2px;
+        }
+        .score-item .s-val.accent { color: var(--accent); }
+        .score-item .s-val.gold { color: var(--gold); }
+        .score-item .s-val.cyan { color: var(--accent3); }
+
+        .canvas-wrapper {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 12px;
+            margin-bottom: 16px;
+            overflow: hidden;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: auto;
+            border-radius: 8px;
+            touch-action: none;
+        }
+
+        /* Difficulty selector */
+        .difficulty-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .diff-btn {
+            flex: 1;
+            padding: 8px 4px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--surface);
+            color: var(--muted);
+            font-family: 'Nunito', sans-serif;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-align: center;
+        }
+        .diff-btn.active-easy { background: rgba(16,185,129,0.15); border-color: var(--green); color: var(--green); }
+        .diff-btn.active-medium { background: rgba(245,158,11,0.15); border-color: var(--gold); color: var(--gold); }
+        .diff-btn.active-hard { background: rgba(239,68,68,0.15); border-color: var(--red); color: var(--red); }
+        .diff-btn:hover:not([class*="active"]) { background: var(--surface2); color: var(--text); }
+
+        /* Input area */
+        .input-section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 18px;
+            margin-bottom: 14px;
+        }
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .input-group label {
+            display: block;
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            margin-bottom: 8px;
+        }
+        .label-lat { color: var(--accent); }
+        .label-lon { color: var(--accent3); }
+        .input-combo {
+            display: flex;
+        }
+        .input-combo input {
+            flex: 1;
+            padding: 10px 12px;
+            background: var(--surface2);
+            border: 1.5px solid var(--border);
+            border-right: none;
+            border-radius: 8px 0 0 8px;
+            color: var(--text);
+            font-family: 'Space Mono', monospace;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s;
+            -moz-appearance: textfield;
+        }
+        .input-combo input::-webkit-inner-spin-button { -webkit-appearance: none; }
+        .input-combo input:focus { border-color: var(--accent2); }
+        .input-combo select {
+            padding: 10px 8px;
+            background: var(--surface2);
+            border: 1.5px solid var(--border);
+            border-left: none;
+            border-radius: 0 8px 8px 0;
+            color: var(--text);
+            font-family: 'Nunito', sans-serif;
+            font-size: 13px;
+            font-weight: 700;
+            outline: none;
+            cursor: pointer;
+            appearance: none;
+            -webkit-appearance: none;
+            padding-right: 24px;
+            background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238899bb' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 8px center;
+        }
+        .input-combo select:focus { border-color: var(--accent2); }
+
+        /* Hint */
+        .hint-bar {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: 13px;
+            color: var(--muted);
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 44px;
+        }
+        .hint-icon { font-size: 16px; flex-shrink: 0; }
+
+        /* Buttons */
+        .btn-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+        .btn-check {
+            padding: 14px;
+            background: linear-gradient(135deg, var(--accent2), var(--accent));
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-family: 'Nunito', sans-serif;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-check:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(232,67,147,0.4); }
+        .btn-new {
+            padding: 14px;
+            background: var(--surface2);
+            border: 1.5px solid var(--border);
+            border-radius: 10px;
+            color: var(--text);
+            font-family: 'Nunito', sans-serif;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-new:hover { background: var(--border); }
+
+        /* Feedback */
+        .feedback {
+            margin-top: 14px;
+            padding: 14px 18px;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 700;
+            text-align: center;
+            transition: all 0.3s;
+            min-height: 54px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .feedback.correct {
+            background: rgba(16,185,129,0.15);
+            border: 1.5px solid var(--green);
+            color: var(--green);
+        }
+        .feedback.wrong {
+            background: rgba(239,68,68,0.12);
+            border: 1.5px solid var(--red);
+            color: #ff8080;
+        }
+        .feedback.warning {
+            background: rgba(245,158,11,0.12);
+            border: 1.5px solid var(--gold);
+            color: var(--gold);
+        }
+        .feedback.empty {
+            background: transparent;
+            border: 1.5px dashed var(--border);
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        /* Streak indicator */
+        .streak-flames {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            font-size: 18px;
+            justify-content: center;
+        }
+
+        /* FOOTER */
+        .footer {
+            text-align: center;
+            margin-top: 32px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border);
+            font-size: 12px;
+            color: var(--muted);
+        }
+        .footer a {
+            color: var(--accent3);
+            text-decoration: none;
+            font-weight: 700;
+        }
+        .footer a:hover { color: var(--accent); }
+
+        /* Pulse animation for new point */
+        @keyframes pulse {
+            0%,100% { box-shadow: 0 0 0 0 rgba(232,67,147,0); }
+            50% { box-shadow: 0 0 0 8px rgba(232,67,147,0.15); }
+        }
+        .canvas-wrapper.new-point { animation: pulse 0.5s ease; }
+
+        @keyframes shake {
+            0%,100% { transform: translateX(0); }
+            20% { transform: translateX(-6px); }
+            40% { transform: translateX(6px); }
+            60% { transform: translateX(-4px); }
+            80% { transform: translateX(4px); }
+        }
+        .shake { animation: shake 0.35s ease; }
+
+        @keyframes pop {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.04); }
+            100% { transform: scale(1); }
+        }
+        .pop { animation: pop 0.3s ease; }
+    </style>
+</head>
+<body>
+<div class="app">
+
+    <!-- HEADER -->
+    <div class="header">
+        <div class="header-badge">🌍 Geografia · 6º Ano</div>
+        <h1>Coordenadas Geográficas</h1>
+        <p>Aprenda e pratique latitude e longitude de forma interativa</p>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('tutorial')" id="tab-tutorial">
+            📚 Tutorial
+        </button>
+        <button class="tab-btn" onclick="switchTab('game')" id="tab-game">
+            🎮 Jogar
+        </button>
+    </div>
+
+    <!-- ===== TUTORIAL PANEL ===== -->
+    <div class="panel active" id="panel-tutorial">
+
+        <!-- O que são coordenadas -->
+        <div class="tutorial-section">
+            <h2>
+                <div class="section-icon icon-grid">🗺️</div>
+                O que são coordenadas geográficas?
+            </h2>
+            <p class="concept-text">
+                As <strong>coordenadas geográficas</strong> são um sistema de linhas imaginárias que formam uma 
+                "grade" sobre o globo terrestre. Combinando dois valores — <strong>latitude</strong> e <strong>longitude</strong> — 
+                é possível localizar qualquer ponto exato na superfície da Terra.
+            </p>
+            <div class="diagram-wrap">
+                <!-- SVG: Grade com Equador e Greenwich destacados -->
+                <svg viewBox="0 0 520 260" xmlns="http://www.w3.org/2000/svg" font-family="Nunito, sans-serif">
+                    <!-- Fundo -->
+                    <rect width="520" height="260" fill="#1a2235" rx="8"/>
+                    <!-- Grade de meridianos -->
+                    <g stroke="#2e3d5a" stroke-width="0.8">
+                        <line x1="60" y1="20" x2="60" y2="220"/>
+                        <line x1="112" y1="20" x2="112" y2="220"/>
+                        <line x1="164" y1="20" x2="164" y2="220"/>
+                        <line x1="216" y1="20" x2="216" y2="220"/>
+                        <line x1="268" y1="20" x2="268" y2="220"/>
+                        <line x1="320" y1="20" x2="320" y2="220"/>
+                        <line x1="372" y1="20" x2="372" y2="220"/>
+                        <line x1="424" y1="20" x2="424" y2="220"/>
+                        <line x1="476" y1="20" x2="476" y2="220"/>
+                    </g>
+                    <!-- Grade de paralelos -->
+                    <g stroke="#2e3d5a" stroke-width="0.8">
+                        <line x1="34" y1="50" x2="500" y2="50"/>
+                        <line x1="34" y1="83" x2="500" y2="83"/>
+                        <line x1="34" y1="116" x2="500" y2="116"/>
+                        <line x1="34" y1="149" x2="500" y2="149"/>
+                        <line x1="34" y1="182" x2="500" y2="182"/>
+                        <line x1="34" y1="215" x2="500" y2="215"/>
+                    </g>
+                    <!-- Equador destacado -->
+                    <line x1="34" y1="132" x2="500" y2="132" stroke="#e84393" stroke-width="2.2"/>
+                    <text x="8" y="136" fill="#e84393" font-size="9" font-weight="700" text-anchor="start">EQ</text>
+                    <!-- Greenwich destacado -->
+                    <line x1="268" y1="20" x2="268" y2="240" stroke="#06b6d4" stroke-width="2.2"/>
+                    <text x="256" y="250" fill="#06b6d4" font-size="9" font-weight="700" text-anchor="middle">GR</text>
+
+                    <!-- Ponto de exemplo -->
+                    <circle cx="372" cy="83" r="7" fill="#f59e0b" stroke="#1a2235" stroke-width="1.5"/>
+                    <!-- Linhas guia -->
+                    <line x1="372" y1="83" x2="372" y2="132" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="4,3" opacity="0.8"/>
+                    <line x1="268" y1="83" x2="372" y2="83" stroke="#f59e0b" stroke-width="1.2" stroke-dasharray="4,3" opacity="0.8"/>
+
+                    <!-- Rótulos lat/lon -->
+                    <g fill="#8899bb" font-size="8">
+                        <text x="8" y="53">90°N</text>
+                        <text x="8" y="86">60°N</text>
+                        <text x="8" y="119">30°N</text>
+                        <text x="8" y="153">30°S</text>
+                        <text x="8" y="186">60°S</text>
+                        <text x="8" y="219">90°S</text>
+                    </g>
+                    <g fill="#8899bb" font-size="8" text-anchor="middle">
+                        <text x="60" y="233">180°O</text>
+                        <text x="164" y="233">90°O</text>
+                        <text x="320" y="233">45°L</text>
+                        <text x="424" y="233">90°L</text>
+                        <text x="476" y="233">135°L</text>
+                    </g>
+
+                    <!-- Label do ponto -->
+                    <rect x="382" y="60" width="108" height="28" rx="5" fill="#f59e0b" opacity="0.15"/>
+                    <text x="436" y="78" fill="#f59e0b" font-size="10" font-weight="700" text-anchor="middle">60°N, 45°L</text>
+
+                    <!-- Legenda -->
+                    <rect x="44" y="240" width="10" height="3" fill="#e84393" rx="1"/>
+                    <text x="58" y="247" fill="#e84393" font-size="9" font-weight="700">Equador (0° lat)</text>
+                    <rect x="200" y="240" width="10" height="3" fill="#06b6d4" rx="1"/>
+                    <text x="214" y="247" fill="#06b6d4" font-size="9" font-weight="700">Greenwich (0° lon)</text>
+                    <circle cx="346" cy="243" r="4" fill="#f59e0b"/>
+                    <text x="354" y="247" fill="#f59e0b" font-size="9" font-weight="700">Ponto localizado</text>
+                </svg>
+                <p class="diagram-caption">A grade de coordenadas cobre todo o globo. O cruzamento de um paralelo com um meridiano define um ponto único.</p>
+            </div>
+        </div>
+
+        <!-- LATITUDE -->
+        <div class="tutorial-section">
+            <h2>
+                <div class="section-icon icon-lat">↕️</div>
+                O que é Latitude?
+            </h2>
+            <p class="concept-text">
+                A <strong>latitude</strong> mede a distância em graus de um lugar em relação à <strong>Linha do Equador</strong> 
+                (0°). Ela varia de <strong>0° até 90°</strong> para o Norte (N) ou para o Sul (S).
+            </p>
+            <div class="diagram-wrap">
+                <!-- SVG: Globo mostrando latitude -->
+                <svg viewBox="0 0 420 200" xmlns="http://www.w3.org/2000/svg" font-family="Nunito, sans-serif">
+                    <rect width="420" height="200" fill="#1a2235" rx="8"/>
+
+                    <!-- Eixo vertical (eixo da Terra) -->
+                    <line x1="150" y1="15" x2="150" y2="185" stroke="#2e3d5a" stroke-width="1.5" stroke-dasharray="5,4"/>
+
+                    <!-- Elipses dos paralelos (representação de globo) -->
+                    <ellipse cx="150" cy="100" rx="90" ry="12" fill="none" stroke="#2e3d5a" stroke-width="1"/>
+                    <ellipse cx="150" cy="61" rx="75" ry="10" fill="none" stroke="#2e3d5a" stroke-width="1"/>
+                    <ellipse cx="150" cy="139" rx="75" ry="10" fill="none" stroke="#2e3d5a" stroke-width="1"/>
+                    <ellipse cx="150" cy="30" rx="43" ry="6" fill="none" stroke="#2e3d5a" stroke-width="1"/>
+                    <ellipse cx="150" cy="170" rx="43" ry="6" fill="none" stroke="#2e3d5a" stroke-width="1"/>
+
+                    <!-- Círculo do globo -->
+                    <circle cx="150" cy="100" r="90" fill="none" stroke="#2e3d5a" stroke-width="1.5"/>
+
+                    <!-- Equador destacado -->
+                    <ellipse cx="150" cy="100" rx="90" ry="12" fill="none" stroke="#e84393" stroke-width="2.5"/>
+                    <text x="248" y="104" fill="#e84393" font-size="10" font-weight="700">Equador (0°)</text>
+
+                    <!-- Arco mostrando latitude 45°N -->
+                    <path d="M 150 100 L 150 61" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,3"/>
+                    <path d="M 150 100 L 214 100" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,3"/>
+                    <!-- Arco de ângulo -->
+                    <path d="M 164 100 A 14 14 0 0 0 154 87" fill="none" stroke="#f59e0b" stroke-width="1.5"/>
+                    <text x="170" y="93" fill="#f59e0b" font-size="11" font-weight="800">~40°</text>
+
+                    <!-- Setas e labels de hemisfério -->
+                    <text x="14" y="65" fill="#8899bb" font-size="10" font-weight="700">90°N</text>
+                    <text x="14" y="104" fill="#8899bb" font-size="10" font-weight="700">0°</text>
+                    <text x="14" y="174" fill="#8899bb" font-size="10" font-weight="700">90°S</text>
+
+                    <!-- Hemisférios -->
+                    <text x="13" y="88" fill="#7c3aed" font-size="9">Hemisfério</text>
+                    <text x="16" y="98" fill="#7c3aed" font-size="9">Norte</text>
+                    <text x="13" y="122" fill="#06b6d4" font-size="9">Hemisfério</text>
+                    <text x="20" y="132" fill="#06b6d4" font-size="9">Sul</text>
+
+                    <!-- Ponto de exemplo -->
+                    <circle cx="214" cy="61" r="6" fill="#f59e0b" stroke="#1a2235" stroke-width="1.5"/>
+
+                    <!-- Painel direito: resumo -->
+                    <rect x="290" y="20" width="118" height="160" rx="8" fill="#222d42" stroke="#2e3d5a" stroke-width="1"/>
+                    <text x="349" y="42" fill="#e84393" font-size="11" font-weight="800" text-anchor="middle">LATITUDE</text>
+                    <line x1="300" y1="48" x2="398" y2="48" stroke="#2e3d5a" stroke-width="1"/>
+                    <text x="300" y="65" fill="#8899bb" font-size="9">Mede distância</text>
+                    <text x="300" y="76" fill="#8899bb" font-size="9">do Equador</text>
+                    <text x="300" y="95" fill="#e2e8f0" font-size="9" font-weight="700">↕  Linhas horizontais</text>
+                    <text x="300" y="107" fill="#e2e8f0" font-size="9">(paralelos)</text>
+                    <text x="300" y="125" fill="#e84393" font-size="10" font-weight="800">0° → 90° Norte</text>
+                    <text x="300" y="139" fill="#06b6d4" font-size="10" font-weight="800">0° → 90° Sul</text>
+                    <text x="300" y="158" fill="#f59e0b" font-size="9">Ex: 40°N = 40 graus</text>
+                    <text x="300" y="170" fill="#f59e0b" font-size="9">ao Norte do Equador</text>
+                </svg>
+                <p class="diagram-caption">Os paralelos são as linhas horizontais. A latitude indica quantos graus um lugar está acima (N) ou abaixo (S) do Equador.</p>
+            </div>
+        </div>
+
+        <!-- LONGITUDE -->
+        <div class="tutorial-section">
+            <h2>
+                <div class="section-icon icon-lon">↔️</div>
+                O que é Longitude?
+            </h2>
+            <p class="concept-text">
+                A <strong>longitude</strong> mede a distância em graus de um lugar em relação ao <strong>Meridiano de Greenwich</strong> 
+                (0°). Ela varia de <strong>0° até 180°</strong> para Leste (L) ou Oeste (O).
+            </p>
+            <div class="diagram-wrap">
+                <svg viewBox="0 0 420 200" xmlns="http://www.w3.org/2000/svg" font-family="Nunito, sans-serif">
+                    <rect width="420" height="200" fill="#1a2235" rx="8"/>
+
+                    <!-- Globo visto de cima (polo norte) -->
+                    <circle cx="150" cy="100" r="82" fill="none" stroke="#2e3d5a" stroke-width="1.5"/>
+
+                    <!-- Linhas de meridiano (elipses achatadas = projeção polar) -->
+                    <ellipse cx="150" cy="100" rx="82" ry="16" fill="none" stroke="#2e3d5a" stroke-width="1"/>
+                    <ellipse cx="150" cy="100" rx="70" ry="82" fill="none" stroke="#2e3d5a" stroke-width="1" transform="rotate(45 150 100)"/>
+                    <ellipse cx="150" cy="100" rx="70" ry="82" fill="none" stroke="#2e3d5a" stroke-width="1" transform="rotate(-45 150 100)"/>
+                    <line x1="150" y1="18" x2="150" y2="182" stroke="#2e3d5a" stroke-width="1"/>
+                    <line x1="68" y1="100" x2="232" y2="100" stroke="#2e3d5a" stroke-width="1"/>
+
+                    <!-- Greenwich destacado -->
+                    <line x1="150" y1="18" x2="150" y2="182" stroke="#06b6d4" stroke-width="2.5"/>
+                    <text x="154" y="16" fill="#06b6d4" font-size="9" font-weight="700">Greenwich (0°)</text>
+
+                    <!-- Ângulo de longitude -->
+                    <path d="M 150 100 L 150 30" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,3"/>
+                    <path d="M 150 100 L 208 47" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4,3"/>
+                    <path d="M 150 66 A 34 34 0 0 1 175 75" fill="none" stroke="#f59e0b" stroke-width="1.5"/>
+                    <text x="166" y="65" fill="#f59e0b" font-size="11" font-weight="800">~45°</text>
+
+                    <!-- Ponto -->
+                    <circle cx="208" cy="47" r="6" fill="#f59e0b" stroke="#1a2235" stroke-width="1.5"/>
+
+                    <!-- Leste / Oeste -->
+                    <text x="196" y="186" fill="#e84393" font-size="10" font-weight="700">Leste →</text>
+                    <text x="68" y="186" fill="#7c3aed" font-size="10" font-weight="700">← Oeste</text>
+
+                    <!-- Painel direito -->
+                    <rect x="290" y="20" width="118" height="160" rx="8" fill="#222d42" stroke="#2e3d5a" stroke-width="1"/>
+                    <text x="349" y="42" fill="#06b6d4" font-size="11" font-weight="800" text-anchor="middle">LONGITUDE</text>
+                    <line x1="300" y1="48" x2="398" y2="48" stroke="#2e3d5a" stroke-width="1"/>
+                    <text x="300" y="65" fill="#8899bb" font-size="9">Mede distância</text>
+                    <text x="300" y="76" fill="#8899bb" font-size="9">de Greenwich</text>
+                    <text x="300" y="95" fill="#e2e8f0" font-size="9" font-weight="700">↔  Linhas verticais</text>
+                    <text x="300" y="107" fill="#e2e8f0" font-size="9">(meridianos)</text>
+                    <text x="300" y="125" fill="#e84393" font-size="10" font-weight="800">0° → 180° Leste</text>
+                    <text x="300" y="139" fill="#7c3aed" font-size="10" font-weight="800">0° → 180° Oeste</text>
+                    <text x="300" y="158" fill="#f59e0b" font-size="9">Ex: 45°L = 45 graus</text>
+                    <text x="300" y="170" fill="#f59e0b" font-size="9">a Leste de Greenwich</text>
+                </svg>
+                <p class="diagram-caption">Os meridianos são as linhas verticais. A longitude indica quantos graus um lugar está a Leste (L) ou a Oeste (O) de Greenwich.</p>
+            </div>
+        </div>
+
+        <!-- DICAS PRÁTICAS -->
+        <div class="tutorial-section">
+            <h2>
+                <div class="section-icon icon-tip">💡</div>
+                Como ler as coordenadas no mapa
+            </h2>
+            <p class="concept-text">
+                No jogo, o mapa tem linhas a cada <strong>15 graus</strong>. Para encontrar a bolinha vermelha:
+            </p>
+            <div class="tip-grid">
+                <div class="tip-card">
+                    <div class="tip-label tip-label-lat">Passo 1 — Latitude</div>
+                    <p>Olhe para o lado <strong>esquerdo</strong> do mapa. Encontre a linha horizontal mais próxima da bolinha. Anote o valor (ex: 30°) e a direção: <strong>N</strong> se estiver acima do Equador, <strong>S</strong> se estiver abaixo.</p>
+                </div>
+                <div class="tip-card">
+                    <div class="tip-label tip-label-lon">Passo 2 — Longitude</div>
+                    <p>Olhe para a parte <strong>inferior</strong> do mapa. Encontre a linha vertical mais próxima da bolinha. Anote o valor (ex: 60°) e a direção: <strong>L</strong> se estiver à direita de Greenwich, <strong>O</strong> se estiver à esquerda.</p>
+                </div>
+            </div>
+            <div class="highlight-box">
+                <div class="hl-title">⚠️ Atenção especial!</div>
+                Pontos exatamente no Equador têm latitude <strong>0°</strong> (sem Norte ou Sul). Pontos em Greenwich têm longitude <strong>0°</strong> (sem Leste ou Oeste).
+            </div>
+        </div>
+
+        <!-- EXEMPLOS DO MUNDO REAL -->
+        <div class="tutorial-section">
+            <h2>
+                <div class="section-icon icon-grid">🏙️</div>
+                Exemplos reais de coordenadas
+            </h2>
+            <p class="concept-text">Veja onde ficam algumas cidades famosas no sistema de coordenadas:</p>
+            <div class="example-coords">
+                <div class="coord-chip">
+                    <span class="city">São Paulo, Brasil</span>
+                    <span class="lat-val">23°S</span>, <span class="lon-val">46°O</span>
+                </div>
+                <div class="coord-chip">
+                    <span class="city">Helsinque, Finlândia</span>
+                    <span class="lat-val">60°N</span>, <span class="lon-val">25°L</span>
+                </div>
+                <div class="coord-chip">
+                    <span class="city">Londres, Reino Unido</span>
+                    <span class="lat-val">51°N</span>, <span class="lon-val">0°</span>
+                </div>
+                <div class="coord-chip">
+                    <span class="city">Tóquio, Japão</span>
+                    <span class="lat-val">35°N</span>, <span class="lon-val">139°L</span>
+                </div>
+                <div class="coord-chip">
+                    <span class="city">Quito, Equador</span>
+                    <span class="lat-val">0°</span>, <span class="lon-val">78°O</span>
+                </div>
+            </div>
+        </div>
+
+        <button class="start-game-btn" onclick="switchTab('game')">
+            🎮 Já entendi — vamos jogar!
+        </button>
+
+    </div><!-- /panel-tutorial -->
+
+    <!-- ===== GAME PANEL ===== -->
+    <div class="panel" id="panel-game">
+
+        <!-- Score bar -->
+        <div class="score-bar" id="scoreBar">
+            <div class="score-item">
+                <div class="s-label">Pontuação</div>
+                <div class="s-val accent" id="scoreVal">0</div>
+            </div>
+            <div class="score-item">
+                <div class="s-label">Sequência</div>
+                <div class="s-val gold" id="streakVal">
+                    <div class="streak-flames" id="streakFlames">—</div>
+                </div>
+            </div>
+            <div class="score-item">
+                <div class="s-label">Acertos</div>
+                <div class="s-val cyan" id="correctVal">0</div>
+            </div>
+            <div class="score-item">
+                <div class="s-label">Tentativas</div>
+                <div class="s-val" id="totalVal">0</div>
+            </div>
+        </div>
+
+        <!-- Difficulty -->
+        <div class="difficulty-row">
+            <button class="diff-btn active-easy" onclick="setDifficulty('easy', this)" id="diff-easy">⭐ Fácil<br><small>múltiplos de 30°</small></button>
+            <button class="diff-btn" onclick="setDifficulty('medium', this)" id="diff-medium">⭐⭐ Médio<br><small>múltiplos de 15°</small></button>
+            <button class="diff-btn" onclick="setDifficulty('hard', this)" id="diff-hard">⭐⭐⭐ Difícil<br><small>múltiplos de 10°</small></button>
+        </div>
+
+        <!-- Canvas -->
+        <div class="canvas-wrapper" id="canvasWrapper">
+            <canvas id="mapCanvas"></canvas>
+        </div>
+
+        <!-- Hint -->
+        <div class="hint-bar" id="hintBar">
+            <span class="hint-icon">💬</span>
+            <span id="hintText">Localize a <strong>bolinha vermelha</strong> no mapa e informe as coordenadas abaixo.</span>
+        </div>
+
+        <!-- Inputs -->
+        <div class="input-section">
+            <div class="input-row">
+                <div class="input-group">
+                    <label class="label-lat">📍 Latitude</label>
+                    <div class="input-combo">
+                        <input type="number" id="latValue" placeholder="Ex: 45" min="0" max="90" step="1">
+                        <select id="latDir">
+                            <option value="N">Norte (N)</option>
+                            <option value="S">Sul (S)</option>
+                            <option value="0">Equador (0°)</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="input-group">
+                    <label class="label-lon">📍 Longitude</label>
+                    <div class="input-combo">
+                        <input type="number" id="lonValue" placeholder="Ex: 90" min="0" max="180" step="1">
+                        <select id="lonDir">
+                            <option value="L">Leste (L)</option>
+                            <option value="O">Oeste (O)</option>
+                            <option value="0">Greenwich (0°)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="btn-row">
+                <button class="btn-check" id="checkButton" onclick="handleCheck()">✔ Corrigir</button>
+                <button class="btn-new" id="newButton" onclick="generateNewQuestion()">🔄 Novo Ponto</button>
+            </div>
+        </div>
+
+        <div class="feedback empty" id="feedbackArea">
+            Digite as coordenadas e clique em Corrigir!
+        </div>
+
+    </div><!-- /panel-game -->
+
+    <!-- FOOTER -->
+    <div class="footer">
+        <p>Prof. Me. Christopher De Andrade Cardoso &mdash; <a href="https://inspira.prof/" target="_blank">inspira.prof</a></p>
+        <p style="margin-top:4px;font-size:11px;">Material didático para 6º Ano · Sistema de Coordenadas Geográficas</p>
+    </div>
+
+</div><!-- /app -->
+
+<script>
+// ============================================================
+// TAB SYSTEM
+// ============================================================
+function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    document.getElementById('panel-' + tab).classList.add('active');
+    if (tab === 'game') {
+        setTimeout(resizeCanvas, 50);
+    }
+}
+
+// ============================================================
+// GAME ENGINE
+// ============================================================
+const canvas = document.getElementById('mapCanvas');
+const ctx = canvas.getContext('2d');
+
+const PAD = { top: 38, right: 28, bottom: 58, left: 54 };
+let mapW, mapH, mapX, mapY;
+let correctLat, correctLon;
+let score = 0, streak = 0, corrects = 0, totals = 0;
+let difficulty = 'easy'; // easy=30°, medium=15°, hard=10°
+let answered = false;
+
+const STEPS = { easy: 30, medium: 15, hard: 10 };
+
+function setDifficulty(d, btn) {
+    difficulty = d;
+    document.querySelectorAll('.diff-btn').forEach(b => {
+        b.className = 'diff-btn';
+    });
+    btn.classList.add('active-' + d);
+    generateNewQuestion();
+}
+
+function latLonToXY(lat, lon) {
+    const x = mapX + ((lon + 180) / 360) * mapW;
+    const y = mapY + ((90 - lat) / 180) * mapH;
+    return { x, y };
+}
+
+function formatLat(lat) {
+    if (lat === 0) return "0°";
+    return `${Math.abs(lat)}°${lat > 0 ? 'N' : 'S'}`;
+}
+function formatLon(lon) {
+    if (lon === 0) return "0°";
+    if (Math.abs(lon) === 180) return "180°";
+    return `${Math.abs(lon)}°${lon > 0 ? 'L' : 'O'}`;
+}
+
+function drawGrid() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Background
+    const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    bg.addColorStop(0, '#111827');
+    bg.addColorStop(1, '#0f1623');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Ocean tint
+    ctx.fillStyle = 'rgba(6,100,160,0.08)';
+    ctx.fillRect(mapX, mapY, mapW, mapH);
+
+    const step = STEPS[difficulty];
+
+    // Grid lines
+    for (let lat = -90; lat <= 90; lat += step) {
+        const { y } = latLonToXY(lat, 0);
+        const isEquator = lat === 0;
+        ctx.beginPath();
+        ctx.moveTo(mapX, y);
+        ctx.lineTo(mapX + mapW, y);
+        if (isEquator) {
+            ctx.strokeStyle = 'rgba(232,67,147,0.65)';
+            ctx.lineWidth = 1.8;
+        } else {
+            ctx.strokeStyle = 'rgba(46,61,90,0.9)';
+            ctx.lineWidth = 0.8;
+        }
+        ctx.stroke();
+
+        // Lat labels
+        ctx.font = `bold ${Math.max(9, Math.round(mapW/62))}px 'Space Mono', monospace`;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = isEquator ? '#e84393' : '#6b7fa0';
+        ctx.fillText(formatLat(lat), mapX - 5, y);
+    }
+
+    for (let lon = -180; lon <= 180; lon += step) {
+        const { x } = latLonToXY(0, lon);
+        const isGreenwich = lon === 0;
+        ctx.beginPath();
+        ctx.moveTo(x, mapY);
+        ctx.lineTo(x, mapY + mapH);
+        if (isGreenwich) {
+            ctx.strokeStyle = 'rgba(6,182,212,0.65)';
+            ctx.lineWidth = 1.8;
+        } else {
+            ctx.strokeStyle = 'rgba(46,61,90,0.9)';
+            ctx.lineWidth = 0.8;
+        }
+        ctx.stroke();
+
+        // Lon labels — omite -180° (borda esquerda coincide com 180° da direita)
+        if (lon === -180) continue;
+        const fontSize = Math.max(8, Math.round(mapW/72));
+        ctx.font = `bold ${fontSize}px 'Space Mono', monospace`;
+        ctx.textAlign = lon === 180 ? 'right' : 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = isGreenwich ? '#06b6d4' : '#6b7fa0';
+        const label = formatLon(lon);
+        // Modo difícil (10°): alterna dois níveis para evitar sobreposição
+        const idx = Math.round((lon + 180) / step);
+        const rowOffset = (step <= 10) ? (idx % 2 === 0 ? 4 : 17) : 4;
+        ctx.fillText(label, x, mapY + mapH + rowOffset);
+    }
+
+    // Labels fixos
+    const sz = Math.max(9, Math.round(mapW/60));
+    ctx.font = `bold ${sz}px 'Nunito', sans-serif`;
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#e84393';
+    ctx.fillText("Equador", mapX - 5, latLonToXY(0, 0).y);
+
+    ctx.font = `bold ${sz}px 'Nunito', sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = '#06b6d4';
+    ctx.fillText("Greenwich", latLonToXY(0, 0).x, mapY + mapH + (step <= 10 ? 32 : step === 15 ? 22 : 22));
+}
+
+function drawPoint(lat, lon, pulse) {
+    const { x, y } = latLonToXY(lat, lon);
+    const r = Math.max(8, mapW / 60);
+
+    if (pulse) {
+        // Glow ring
+        const grad = ctx.createRadialGradient(x, y, r, x, y, r * 3.5);
+        grad.addColorStop(0, 'rgba(232,67,147,0.35)');
+        grad.addColorStop(1, 'rgba(232,67,147,0)');
+        ctx.beginPath();
+        ctx.arc(x, y, r * 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+    }
+
+    // Shadow
+    ctx.beginPath();
+    ctx.arc(x, y, r + 2, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.fill();
+
+    // Dot
+    const dotGrad = ctx.createRadialGradient(x - r/4, y - r/4, 1, x, y, r);
+    dotGrad.addColorStop(0, '#ff6ba8');
+    dotGrad.addColorStop(1, '#c01050');
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = dotGrad;
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Crosshair
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(x - r * 1.7, y); ctx.lineTo(x + r * 1.7, y);
+    ctx.moveTo(x, y - r * 1.7); ctx.lineTo(x, y + r * 1.7);
+    ctx.stroke();
+}
+
+function drawGuideLines(lat, lon) {
+    const { x, y } = latLonToXY(lat, lon);
+    ctx.setLineDash([5, 4]);
+    ctx.lineWidth = 1.2;
+    // Lat line
+    ctx.strokeStyle = 'rgba(232,67,147,0.45)';
+    ctx.beginPath();
+    ctx.moveTo(mapX, y);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    // Lon line
+    ctx.strokeStyle = 'rgba(6,182,212,0.45)';
+    ctx.beginPath();
+    ctx.moveTo(x, mapY);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+}
+
+let pulseInterval = null;
+let pulseState = true;
+
+function startPulse() {
+    if (pulseInterval) clearInterval(pulseInterval);
+    pulseState = true;
+    pulseInterval = setInterval(() => {
+        pulseState = !pulseState;
+        drawGrid();
+        drawPoint(correctLat, correctLon, pulseState);
+    }, 700);
+}
+
+function generateNewQuestion() {
+    answered = false;
+    const step = STEPS[difficulty];
+    const maxLat = Math.floor(90 / step);
+    const maxLon = Math.floor(180 / step);
+    // Avoid poles for better gameplay
+    const latSteps = Math.floor(Math.random() * (maxLat * 2 - 2)) - (maxLat - 1);
+    const lonSteps = Math.floor(Math.random() * (maxLon * 2 + 1)) - maxLon;
+    correctLat = latSteps * step;
+    correctLon = lonSteps * step;
+
+    drawGrid();
+    drawPoint(correctLat, correctLon, true);
+    startPulse();
+
+    // Reset inputs
+    document.getElementById('latValue').value = '';
+    document.getElementById('lonValue').value = '';
+    document.getElementById('latDir').value = 'N';
+    document.getElementById('lonDir').value = 'L';
+    setFeedback('empty', '💡 Informe a latitude e a longitude da bolinha vermelha.');
+    updateHint();
+
+    // Animate canvas
+    const wrapper = document.getElementById('canvasWrapper');
+    wrapper.classList.remove('new-point');
+    void wrapper.offsetWidth;
+    wrapper.classList.add('new-point');
+}
+
+function handleCheck() {
+    if (answered) return;
+
+    const latRaw = parseInt(document.getElementById('latValue').value);
+    const latDir = document.getElementById('latDir').value;
+    const lonRaw = parseInt(document.getElementById('lonValue').value);
+    const lonDir = document.getElementById('lonDir').value;
+
+    if (isNaN(latRaw) || isNaN(lonRaw)) {
+        setFeedback('warning', '⚠️ Preencha os valores de latitude e longitude!');
+        document.getElementById('feedbackArea').classList.add('shake');
+        setTimeout(() => document.getElementById('feedbackArea').classList.remove('shake'), 400);
+        return;
+    }
+
+    let userLat = latDir === '0' ? 0 : latRaw * (latDir === 'N' ? 1 : -1);
+    let userLon = lonDir === '0' ? 0 : lonRaw * (lonDir === 'L' ? 1 : -1);
+    if (latRaw === 0 || latDir === '0') userLat = 0;
+    if (lonRaw === 0 || lonDir === '0') userLon = 0;
+
+    totals++;
+    document.getElementById('totalVal').textContent = totals;
+    answered = true;
+
+    if (pulseInterval) { clearInterval(pulseInterval); pulseInterval = null; }
+
+    // Draw final state with guide lines
+    drawGrid();
+    drawGuideLines(correctLat, correctLon);
+    drawPoint(correctLat, correctLon, false);
+
+    const isCorrect = userLat === correctLat && userLon === correctLon;
+
+    if (isCorrect) {
+        corrects++;
+        streak++;
+        const pts = difficulty === 'easy' ? 10 : difficulty === 'medium' ? 20 : 30;
+        const bonus = streak >= 3 ? Math.floor(pts * 0.5 * Math.min(streak - 2, 5)) : 0;
+        score += pts + bonus;
+        document.getElementById('correctVal').textContent = corrects;
+        document.getElementById('scoreVal').textContent = score;
+        updateStreak();
+
+        let msg = `🎉 Correto! <strong>${formatLat(correctLat)}, ${formatLon(correctLon)}</strong> · +${pts} pts`;
+        if (bonus > 0) msg += ` <span style="color:#f59e0b">+${bonus} bônus (sequência ${streak}!)</span>`;
+        setFeedback('correct', msg);
+        document.getElementById('feedbackArea').classList.add('pop');
+        setTimeout(() => document.getElementById('feedbackArea').classList.remove('pop'), 350);
+    } else {
+        streak = 0;
+        updateStreak();
+        const userLatText = latDir === '0' ? '0°' : `${latRaw}°${latDir}`;
+        const userLonText = lonDir === '0' ? '0°' : `${lonRaw}°${lonDir}`;
+        setFeedback('wrong',
+            `❌ Incorreto. Sua resposta: ${userLatText}, ${userLonText} &nbsp;|&nbsp; Correto: <strong>${formatLat(correctLat)}, ${formatLon(correctLon)}</strong>`
+        );
+        document.getElementById('feedbackArea').classList.add('shake');
+        setTimeout(() => document.getElementById('feedbackArea').classList.remove('shake'), 400);
+    }
+}
+
+function setFeedback(type, msg) {
+    const el = document.getElementById('feedbackArea');
+    el.className = 'feedback ' + type;
+    el.innerHTML = msg;
+}
+
+function updateStreak() {
+    const el = document.getElementById('streakFlames');
+    if (streak === 0) { el.textContent = '—'; return; }
+    let flames = '';
+    for (let i = 0; i < Math.min(streak, 7); i++) flames += '🔥';
+    el.textContent = streak >= 3 ? flames + ' x' + streak : streak + ' 🔥';
+}
+
+function updateHint() {
+    const step = STEPS[difficulty];
+    document.getElementById('hintText').innerHTML =
+        `📏 As linhas estão a cada <strong>${step}°</strong>. Identifique a posição da bolinha vermelha e informe a latitude (linha horizontal) e a longitude (linha vertical).`;
+}
+
+// ============================================================
+// CANVAS RESIZE
+// ============================================================
+function resizeCanvas() {
+    const container = canvas.parentElement;
+    const cw = container.clientWidth - 24;
+    const ratio = 2 / 1;
+    const baseW = 720;
+    const baseH = 360;
+    canvas.width = baseW + PAD.left + PAD.right;
+    canvas.height = baseH + PAD.top + PAD.bottom;
+    canvas.style.width = '100%';
+    canvas.style.height = 'auto';
+    mapW = baseW;
+    mapH = baseH;
+    mapX = PAD.left;
+    mapY = PAD.top;
+
+    if (correctLat !== undefined) {
+        drawGrid();
+        drawPoint(correctLat, correctLon, true);
+    } else {
+        generateNewQuestion();
+    }
+}
+
+// ============================================================
+// KEYBOARD
+// ============================================================
+['latValue', 'lonValue', 'latDir', 'lonDir'].forEach(id => {
+    document.getElementById(id).addEventListener('keypress', e => {
+        if (e.key === 'Enter') handleCheck();
+    });
+});
+
+// ============================================================
+// INIT
+// ============================================================
+window.addEventListener('resize', resizeCanvas);
+// Init game when tab opened
+document.getElementById('tab-game').addEventListener('click', () => {
+    setTimeout(resizeCanvas, 60);
+});
+</script>
+</body>
+</html>
